@@ -27,7 +27,7 @@ export function Feed() {
   const [savedStates, setSavedStates] = useState<Map<string, boolean>>(new Map());
   // Authors already looked up (found or not), so each is fetched only once.
   const lookedUpAuthors = useRef(new Set<string>());
-  const requestedStateIds = useRef(new Set<string>());
+  const stateRequests = useRef(new Map<string, Promise<void>>());
   const isMounted = useRef(true);
 
   useEffect(() => {
@@ -61,34 +61,39 @@ export function Feed() {
   // Never throws: a failed lookup leaves no entry, so that card fetches for itself.
   async function loadPostStates(newPosts: FeedPost[], replace = false) {
     if (!user) return;
-    if (replace) requestedStateIds.current = new Set<string>();
-    const ids = [...new Set(newPosts.map((p) => p.id))].filter(
-      (id) => !requestedStateIds.current.has(id),
-    );
-    if (ids.length === 0) return;
-    // Claim the ids before awaiting, so a double mount can't fetch them twice.
-    ids.forEach((id) => requestedStateIds.current.add(id));
+    const uid = user.uid;
+    if (replace) stateRequests.current = new Map();
+    const ids = [...new Set(newPosts.map((p) => p.id))];
+    const missing = ids.filter((id) => !stateRequests.current.has(id));
 
-    const [likes, saves] = await Promise.all([
-      Promise.allSettled(ids.map((id) => getLikeState(id, user.uid))),
-      Promise.allSettled(ids.map((id) => isPostSaved(user.uid, id))),
-    ]);
-    if (!isMounted.current) return;
+    if (missing.length > 0) {
+      const request = (async () => {
+        const [likes, saves] = await Promise.all([
+          Promise.allSettled(missing.map((id) => getLikeState(id, uid))),
+          Promise.allSettled(missing.map((id) => isPostSaved(uid, id))),
+        ]);
+        if (!isMounted.current) return;
 
-    setLikeStates((prev) => {
-      const next = replace ? new Map<string, LikeState>() : new Map(prev);
-      likes.forEach((result, i) => {
-        if (result.status === "fulfilled") next.set(ids[i], result.value);
-      });
-      return next;
-    });
-    setSavedStates((prev) => {
-      const next = replace ? new Map<string, boolean>() : new Map(prev);
-      saves.forEach((result, i) => {
-        if (result.status === "fulfilled") next.set(ids[i], result.value);
-      });
-      return next;
-    });
+        setLikeStates((prev) => {
+          const next = replace ? new Map<string, LikeState>() : new Map(prev);
+          likes.forEach((result, i) => {
+            if (result.status === "fulfilled") next.set(missing[i], result.value);
+          });
+          return next;
+        });
+        setSavedStates((prev) => {
+          const next = replace ? new Map<string, boolean>() : new Map(prev);
+          saves.forEach((result, i) => {
+            if (result.status === "fulfilled") next.set(missing[i], result.value);
+          });
+          return next;
+        });
+      })();
+      // Registered before awaiting, so an overlapping load waits for it instead of refetching.
+      missing.forEach((id) => stateRequests.current.set(id, request));
+    }
+
+    await Promise.all(ids.map((id) => stateRequests.current.get(id)));
   }
 
   async function loadFirstPage() {
