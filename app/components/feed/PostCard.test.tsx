@@ -7,6 +7,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router";
 import { PostCard } from "./PostCard";
 import type { FeedPost } from "../../models/feed";
 
@@ -14,6 +15,11 @@ const mocks = vi.hoisted(() => ({
   isPostSaved: vi.fn(),
   savePost: vi.fn(),
   unsavePost: vi.fn(),
+
+  getLikeState: vi.fn(),
+  toggleLike: vi.fn(),
+  getPostComments: vi.fn(),
+  addComment: vi.fn(),
 }));
 
 const mockSession = vi.hoisted(() => ({
@@ -31,6 +37,13 @@ vi.mock("../../services/savedPostService", () => ({
   isPostSaved: mocks.isPostSaved,
   savePost: mocks.savePost,
   unsavePost: mocks.unsavePost,
+}));
+
+vi.mock("../../services/socialService", () => ({
+  getLikeState: mocks.getLikeState,
+  toggleLike: mocks.toggleLike,
+  getPostComments: mocks.getPostComments,
+  addComment: mocks.addComment,
 }));
 
 const base: FeedPost = {
@@ -52,6 +65,9 @@ describe("PostCard", () => {
     mocks.isPostSaved.mockResolvedValue(false);
     mocks.savePost.mockResolvedValue(undefined);
     mocks.unsavePost.mockResolvedValue(undefined);
+
+    mocks.getLikeState.mockResolvedValue({ isLiked: false, likeCount: 0 });
+    mocks.getPostComments.mockResolvedValue([]);
   });
 
   afterEach(() => cleanup());
@@ -84,17 +100,19 @@ describe("PostCard", () => {
 
   it("renders the location name when the post has a location", () => {
     render(
-      <PostCard
-        post={{
-          ...base,
-          location: {
-            name: "Kyoto, Japan",
-            latitude: 35.0116,
-            longitude: 135.7681,
-          },
-        }}
-        authorName="Alice"
-      />,
+      <MemoryRouter>
+        <PostCard
+          post={{
+            ...base,
+            location: {
+              name: "Kyoto, Japan",
+              latitude: 35.0116,
+              longitude: 135.7681,
+            },
+          }}
+          authorName="Alice"
+        />
+      </MemoryRouter>,
     );
 
     expect(screen.getByText(/Kyoto, Japan/)).toBeTruthy();

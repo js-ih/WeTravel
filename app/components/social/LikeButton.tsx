@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuthSession } from "../../session/AuthSessionContext";
 import { getLikeState, toggleLike } from "../../services/socialService";
+import type { LikeState } from "../../models/like";
 
 interface LikeButtonProps {
   postId: string;
+  initialState?: LikeState;
 }
 
-export function LikeButton({ postId }: LikeButtonProps) {
+export function LikeButton({ postId, initialState }: LikeButtonProps) {
   const { user } = useAuthSession();
 
-  const [isLiked, setIsLiked] = useState(false);
-  const [likeCount, setLikeCount] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [isLiked, setIsLiked] = useState(initialState?.isLiked ?? false);
+  const [likeCount, setLikeCount] = useState(initialState?.likeCount ?? 0);
+  const [loading, setLoading] = useState(initialState === undefined);
   const [error, setError] = useState<string | null>(null);
 
   const mountedRef = useRef(true);
@@ -24,6 +26,8 @@ export function LikeButton({ postId }: LikeButtonProps) {
   }, []);
 
   useEffect(() => {
+    if (initialState) return;
+
     let active = true;
 
     async function fetchState() {

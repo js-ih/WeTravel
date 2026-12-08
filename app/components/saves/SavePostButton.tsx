@@ -15,16 +15,21 @@ import {
 interface SavePostButtonProps {
   postId: string;
   onUnsave?: (postId: string) => void;
+  initialSaved?: boolean;
 }
 
 export function SavePostButton({
   postId,
   onUnsave,
+  initialSaved,
 }: SavePostButtonProps) {
   const { user } = useAuthSession();
 
-  const [saved, setSaved] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [saved, setSaved] = useState(initialSaved ?? false);
+
+  const [loading, setLoading] = useState(
+    initialSaved === undefined,
+  );
 
   const [error, setError] =
     useState<string | null>(null);
@@ -40,6 +45,8 @@ export function SavePostButton({
   }, []);
 
   useEffect(() => {
+    if (initialSaved !== undefined) return;
+
     let active = true;
 
     async function loadSavedState() {
