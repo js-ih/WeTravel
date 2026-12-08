@@ -30,6 +30,11 @@ const mocks = vi.hoisted(() => ({
   isPostSaved: vi.fn(),
   savePost: vi.fn(),
   unsavePost: vi.fn(),
+
+  getLikeState: vi.fn(),
+  toggleLike: vi.fn(),
+  getPostComments: vi.fn(),
+  addComment: vi.fn(),
 }));
 
 const mockSession = vi.hoisted(() => ({
@@ -53,6 +58,13 @@ vi.mock("../../services/savedPostService", () => ({
 vi.mock("../../services/authorService", () => ({
   getAuthorNames: mocks.getAuthorNames,
   UNKNOWN_AUTHOR: "Unknown traveler",
+}));
+
+vi.mock("../../services/socialService", () => ({
+  getLikeState: mocks.getLikeState,
+  toggleLike: mocks.toggleLike,
+  getPostComments: mocks.getPostComments,
+  addComment: mocks.addComment,
 }));
 
 import { SavedPosts } from "./SavedPosts";
@@ -114,6 +126,9 @@ describe("SavedPosts", () => {
     mocks.isPostSaved.mockResolvedValue(true);
     mocks.savePost.mockResolvedValue(undefined);
     mocks.unsavePost.mockResolvedValue(undefined);
+
+    mocks.getLikeState.mockResolvedValue({ isLiked: false, likeCount: 0 });
+    mocks.getPostComments.mockResolvedValue([]);
   });
 
   afterEach(() => {

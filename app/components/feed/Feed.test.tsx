@@ -11,6 +11,11 @@ const mocks = vi.hoisted(() => ({
   isPostSaved: vi.fn(),
   savePost: vi.fn(),
   unsavePost: vi.fn(),
+
+  getLikeState: vi.fn(),
+  toggleLike: vi.fn(),
+  getPostComments: vi.fn(),
+  addComment: vi.fn(),
 }));
 
 vi.mock("../../services/feedService", () => ({
@@ -40,6 +45,13 @@ vi.mock("../../services/savedPostService", () => ({
   unsavePost: mocks.unsavePost,
 }));
 
+vi.mock("../../services/socialService", () => ({
+  getLikeState: mocks.getLikeState,
+  toggleLike: mocks.toggleLike,
+  getPostComments: mocks.getPostComments,
+  addComment: mocks.addComment,
+}));
+
 import { Feed } from "./Feed";
 
 function makePost(i: number, authorId = `user-${i}`): FeedPost {
@@ -67,6 +79,9 @@ describe("Feed", () => {
     mocks.isPostSaved.mockResolvedValue(false);
     mocks.savePost.mockResolvedValue(undefined);
     mocks.unsavePost.mockResolvedValue(undefined);
+
+    mocks.getLikeState.mockResolvedValue({ isLiked: false, likeCount: 0 });
+    mocks.getPostComments.mockResolvedValue([]);
   });
 
   afterEach(() => {
