@@ -109,6 +109,12 @@ service cloud.firestore {
           && data.location.longitude <= 180);
     }
 
+    // The local Storage emulator serves download URLs over http.
+    function validImageUrl(url) {
+      return url.matches('https://[^\\s]+')
+        || url.matches('http://127\\.0\\.0\\.1:9199/[^\\s]+');
+    }
+
     function hasLikedPost(postId) {
       return exists(
         /databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid)
@@ -143,7 +149,7 @@ service cloud.firestore {
         && request.resource.data.imageUrl is string
         && request.resource.data.imageUrl.size() > 0
         && request.resource.data.imageUrl.size() <= 2048
-        && request.resource.data.imageUrl.matches('https://[^\\s]+')
+        && validImageUrl(request.resource.data.imageUrl)
 
         && validPostLocation(request.resource.data)
 
@@ -222,7 +228,7 @@ service cloud.firestore {
         && request.resource.data.imageUrl is string
         && request.resource.data.imageUrl.size() > 0
         && request.resource.data.imageUrl.size() <= 2048
-        && request.resource.data.imageUrl.matches('https://[^\\s]+')
+        && validImageUrl(request.resource.data.imageUrl)
 
         && validPostLocation(request.resource.data)
 
