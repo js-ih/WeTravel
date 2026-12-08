@@ -9,6 +9,11 @@ import {
 
 import { auth, db, storage } from "./firebase";
 import type { CreatePostData } from "../models/post";
+import {
+  normalizeGeotag,
+  validateGeotag,
+  type Geotag,
+} from "../models/geotag";
 
 const MAX_TITLE_LENGTH = 100;
 const MAX_DESCRIPTION_LENGTH = 2000;
@@ -16,7 +21,11 @@ const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-export function validatePost(data: CreatePostData): void {
+export interface CreatePostInput extends CreatePostData {
+  location?: Geotag | null;
+}
+
+export function validatePost(data: CreatePostInput): void {
   const title = data.title.trim();
   const description = data.description.trim();
 
@@ -49,9 +58,22 @@ export function validatePost(data: CreatePostData): void {
   if (data.image.size > MAX_IMAGE_SIZE) {
     throw new Error("Image cannot be larger than 5 MB.");
   }
+
+  if (data.location != null) {
+    const { valid, errors } = validateGeotag(data.location);
+
+    if (!valid) {
+      throw new Error(
+        errors.name ??
+          errors.latitude ??
+          errors.longitude ??
+          "Enter a valid location and coordinates.",
+      );
+    }
+  }
 }
 
-export async function createPost(data: CreatePostData): Promise<string> {
+export async function createPost(data: CreatePostInput): Promise<string> {
   const user = auth.currentUser;
 
   if (!user) {
@@ -88,6 +110,7 @@ export async function createPost(data: CreatePostData): Promise<string> {
       imageUrl,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
+      ...(data.location ? { location: normalizeGeotag(data.location) } : {}),
     });
 
     return postRef.id;
