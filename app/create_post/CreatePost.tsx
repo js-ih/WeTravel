@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 
 import { createPost } from "../firebase/posts";
+import { LocationPicker } from "../components/location/LocationPicker";
+import type { Geotag } from "../models/geotag";
 
 import "../css/CreatePost.css";
 
@@ -11,6 +13,7 @@ export default function CreatePost() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [image, setImage] = useState<File | null>(null);
+  const [location, setLocation] = useState<Geotag | null>(null);
 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
@@ -58,11 +61,13 @@ export default function CreatePost() {
         title,
         description,
         image,
+        location,
       });
 
       setTitle("");
       setDescription("");
       setImage(null);
+      setLocation(null);
       setSuccess("Post created successfully.");
     } catch (error) {
       console.error("Failed to create post:", error);
@@ -125,6 +130,12 @@ export default function CreatePost() {
               {description.length}/{MAX_DESCRIPTION_LENGTH}
             </span>
           </div>
+
+          <fieldset className="location-fieldset" disabled={isSubmitting}>
+            <legend>Location (optional)</legend>
+
+            <LocationPicker value={location} onChange={setLocation} />
+          </fieldset>
 
           <div className="form-group">
             <label htmlFor="post-image">Image</label>

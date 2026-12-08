@@ -1,7 +1,7 @@
 import {
   useEffect,
   useState,
-  type FormEvent,
+  type KeyboardEvent,
 } from "react";
 
 import {
@@ -43,11 +43,7 @@ export function LocationPicker({
     );
   }, [value]);
 
-  function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ) {
-    event.preventDefault();
-
+  function handleAdd() {
     if (
       name.trim() === "" ||
       latitude.trim() === "" ||
@@ -90,11 +86,19 @@ export function LocationPicker({
     onChange(null);
   }
 
+  function handleKeyDown(
+    event: KeyboardEvent<HTMLInputElement>,
+  ) {
+    if (event.key !== "Enter" || event.nativeEvent.isComposing) {
+      return;
+    }
+
+    event.preventDefault();
+    handleAdd();
+  }
+
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="space-y-3"
-    >
+    <div className="space-y-3">
       <div>
         <label
           htmlFor="location-name"
@@ -110,6 +114,7 @@ export function LocationPicker({
           onChange={(event) =>
             setName(event.target.value)
           }
+          onKeyDown={handleKeyDown}
           placeholder="Irvine, CA"
           className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-700"
         />
@@ -132,6 +137,7 @@ export function LocationPicker({
             onChange={(event) =>
               setLatitude(event.target.value)
             }
+            onKeyDown={handleKeyDown}
             className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-700"
           />
         </div>
@@ -152,6 +158,7 @@ export function LocationPicker({
             onChange={(event) =>
               setLongitude(event.target.value)
             }
+            onKeyDown={handleKeyDown}
             className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-700"
           />
         </div>
@@ -174,7 +181,8 @@ export function LocationPicker({
 
       <div className="flex gap-2">
         <button
-          type="submit"
+          type="button"
+          onClick={handleAdd}
           className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white"
         >
           Add Location
@@ -190,6 +198,6 @@ export function LocationPicker({
           </button>
         )}
       </div>
-    </form>
+    </div>
   );
 }
